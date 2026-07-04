@@ -985,6 +985,70 @@ export class SandboxApi {
       udpEndpoint: (res.data as any)?.udpEndpoint as UdpEndpoint | undefined,
     }
   }
+
+  /**
+   * Fork a paused or hibernated sandbox into a new, independent sandbox that
+   * inherits the source's filesystem + memory snapshot. The source must be
+   * paused or hibernated first. Returns info for the newly created fork.
+   *
+   * @param sourceSandboxId sandbox ID to fork from.
+   * @param timeoutMs timeout for the forked sandbox.
+   * @param opts connection + fork options.
+   */
+  protected static async forkSandbox(
+    sourceSandboxId: string,
+    timeoutMs: number,
+    opts?: SandboxOpts
+  ) {
+    const config = new ConnectionConfig(opts)
+    const client = new ApiClient(config)
+
+    const { udpIngress, ...networkRest } = opts?.network ?? {} as SandboxNetworkOpts
+    const networkBody = Object.keys(networkRest).length > 0 ? networkRest : undefined
+
+    const res = await client.api.POST('/sandboxes/{sandboxID}/fork' as any, {
+      params: {
+        path: {
+          sandboxID: sourceSandboxId,
+        },
+      },
+      body: {
+        timeout: timeoutToSeconds(timeoutMs),
+        sandboxID: opts?.sandboxId,
+        metadata: opts?.metadata,
+        envVars: opts?.envs,
+        autoPauseMode: opts?.autoPauseMode,
+        network: networkBody,
+        udpIngress,
+        webhookUrl: opts?.webhookUrl,
+      } as any,
+      signal: config.getSignal(opts?.requestTimeoutMs),
+    })
+
+    if (res.error?.code === 404) {
+      throw new NotFoundError(
+        `Source sandbox ${sourceSandboxId} not found or not paused/hibernated`
+      )
+    }
+
+    const err = handleApiError(res)
+    if (err) {
+      throw err
+    }
+
+    return {
+      sandboxId: res.data!.sandboxID,
+      sandboxDomain: res.data!.domain || undefined,
+      envdVersion: res.data!.envdVersion,
+      envdAccessToken: await deriveEnvdAccessToken(
+        config,
+        res.data!.sandboxID,
+        res.data!.envdAccessToken
+      ),
+      trafficAccessToken: res.data!.trafficAccessToken || undefined,
+      udpEndpoint: (res.data as any)?.udpEndpoint as UdpEndpoint | undefined,
+    }
+  }
 }
 
 /**

@@ -100,7 +100,7 @@ export class ConnectionConfig {
     this.requestTimeoutMs = opts?.requestTimeoutMs ?? REQUEST_TIMEOUT_MS
     this.logger = opts?.logger
     this.headers = opts?.headers || {}
-    this.headers['User-Agent'] = `e2b-js-sdk/${version}`
+    this.headers['User-Agent'] = `rebyte-sandbox-sdk/${version}`
 
     this.apiUrl =
       opts?.apiUrl ||

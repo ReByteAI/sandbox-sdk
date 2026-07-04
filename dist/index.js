@@ -432,7 +432,7 @@ var _ConnectionConfig = class _ConnectionConfig {
     this.requestTimeoutMs = (_a3 = opts == null ? void 0 : opts.requestTimeoutMs) != null ? _a3 : REQUEST_TIMEOUT_MS;
     this.logger = opts == null ? void 0 : opts.logger;
     this.headers = (opts == null ? void 0 : opts.headers) || {};
-    this.headers["User-Agent"] = `e2b-js-sdk/${version}`;
+    this.headers["User-Agent"] = `rebyte-sandbox-sdk/${version}`;
     this.apiUrl = (opts == null ? void 0 : opts.apiUrl) || _ConnectionConfig.apiUrl || (this.debug ? "http://localhost:3000" : `https://${this.domain}`);
     this.sandboxUrl = (opts == null ? void 0 : opts.sandboxUrl) || _ConnectionConfig.sandboxUrl;
   }
@@ -2122,6 +2122,61 @@ var SandboxApi = class {
       udpEndpoint: (_e = res.data) == null ? void 0 : _e.udpEndpoint
     };
   }
+  /**
+   * Fork a paused or hibernated sandbox into a new, independent sandbox that
+   * inherits the source's filesystem + memory snapshot. The source must be
+   * paused or hibernated first. Returns info for the newly created fork.
+   *
+   * @param sourceSandboxId sandbox ID to fork from.
+   * @param timeoutMs timeout for the forked sandbox.
+   * @param opts connection + fork options.
+   */
+  static async forkSandbox(sourceSandboxId, timeoutMs, opts) {
+    var _a3, _c, _d;
+    const config = new ConnectionConfig(opts);
+    const client = new ApiClient(config);
+    const _b = (_a3 = opts == null ? void 0 : opts.network) != null ? _a3 : {}, { udpIngress } = _b, networkRest = __objRest(_b, ["udpIngress"]);
+    const networkBody = Object.keys(networkRest).length > 0 ? networkRest : void 0;
+    const res = await client.api.POST("/sandboxes/{sandboxID}/fork", {
+      params: {
+        path: {
+          sandboxID: sourceSandboxId
+        }
+      },
+      body: {
+        timeout: timeoutToSeconds(timeoutMs),
+        sandboxID: opts == null ? void 0 : opts.sandboxId,
+        metadata: opts == null ? void 0 : opts.metadata,
+        envVars: opts == null ? void 0 : opts.envs,
+        autoPauseMode: opts == null ? void 0 : opts.autoPauseMode,
+        network: networkBody,
+        udpIngress,
+        webhookUrl: opts == null ? void 0 : opts.webhookUrl
+      },
+      signal: config.getSignal(opts == null ? void 0 : opts.requestTimeoutMs)
+    });
+    if (((_c = res.error) == null ? void 0 : _c.code) === 404) {
+      throw new NotFoundError(
+        `Source sandbox ${sourceSandboxId} not found or not paused/hibernated`
+      );
+    }
+    const err = handleApiError(res);
+    if (err) {
+      throw err;
+    }
+    return {
+      sandboxId: res.data.sandboxID,
+      sandboxDomain: res.data.domain || void 0,
+      envdVersion: res.data.envdVersion,
+      envdAccessToken: await deriveEnvdAccessToken(
+        config,
+        res.data.sandboxID,
+        res.data.envdAccessToken
+      ),
+      trafficAccessToken: res.data.trafficAccessToken || void 0,
+      udpEndpoint: (_d = res.data) == null ? void 0 : _d.udpEndpoint
+    };
+  }
 };
 var SandboxPaginator = class {
   constructor(opts) {
@@ -2233,8 +2288,8 @@ var Sandbox = class extends SandboxApi {
       envdPort: this.envdPort
     });
     const sandboxHeaders = {
-      "E2b-Sandbox-Id": this.sandboxId,
-      "E2b-Sandbox-Port": this.envdPort.toString()
+      "Msb-Sandbox-Id": this.sandboxId,
+      "Msb-Sandbox-Port": this.envdPort.toString()
     };
     const rpcTransport = (0, import_connect_web.createGrpcWebTransport)({
       baseUrl: this.envdApiUrl,
@@ -2515,6 +2570,39 @@ var Sandbox = class extends SandboxApi {
    */
   async hibernate(opts) {
     return await SandboxApi.hibernate(this.sandboxId, __spreadValues(__spreadValues({}, this.connectionConfig), opts));
+  }
+  /**
+   * Fork this sandbox into a new, independent sandbox that inherits this
+   * sandbox's filesystem + memory snapshot. This sandbox must be paused or
+   * hibernated first (call `pause()` or `hibernate()`).
+   *
+   * @param opts connection options (timeoutMs, metadata, env, etc.).
+   *
+   * @returns a new sandbox instance for the fork (different sandboxId).
+   *
+   * @example
+   * ```ts
+   * await sandbox.hibernate()
+   * const branch = await sandbox.fork()
+   * ```
+   */
+  async fork(opts) {
+    var _a3;
+    const timeoutMs = (_a3 = opts == null ? void 0 : opts.timeoutMs) != null ? _a3 : DEFAULT_SANDBOX_TIMEOUT_MS;
+    const forked = await this.constructor.forkSandbox(
+      this.sandboxId,
+      timeoutMs,
+      __spreadValues(__spreadValues({}, this.connectionConfig), opts)
+    );
+    const config = new ConnectionConfig(__spreadValues(__spreadValues({}, this.connectionConfig), opts));
+    return new this.constructor(__spreadValues({
+      sandboxId: forked.sandboxId,
+      sandboxDomain: forked.sandboxDomain,
+      envdAccessToken: forked.envdAccessToken,
+      trafficAccessToken: forked.trafficAccessToken,
+      udpEndpoint: forked.udpEndpoint,
+      envdVersion: forked.envdVersion
+    }, config));
   }
   /**
    *

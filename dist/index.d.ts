@@ -5842,6 +5842,23 @@ declare class SandboxApi {
         trafficAccessToken: string | undefined;
         udpEndpoint: UdpEndpoint | undefined;
     }>;
+    /**
+     * Fork a paused or hibernated sandbox into a new, independent sandbox that
+     * inherits the source's filesystem + memory snapshot. The source must be
+     * paused or hibernated first. Returns info for the newly created fork.
+     *
+     * @param sourceSandboxId sandbox ID to fork from.
+     * @param timeoutMs timeout for the forked sandbox.
+     * @param opts connection + fork options.
+     */
+    protected static forkSandbox(sourceSandboxId: string, timeoutMs: number, opts?: SandboxOpts): Promise<{
+        sandboxId: any;
+        sandboxDomain: any;
+        envdVersion: any;
+        envdAccessToken: string | undefined;
+        trafficAccessToken: any;
+        udpEndpoint: UdpEndpoint | undefined;
+    }>;
 }
 /**
  * Paginator for listing sandboxes.
@@ -6416,6 +6433,22 @@ declare class Sandbox extends SandboxApi {
      * @returns build_id (string) if hibernated successfully, `false` if already paused/hibernated.
      */
     hibernate(opts?: ConnectionOpts): Promise<string | false>;
+    /**
+     * Fork this sandbox into a new, independent sandbox that inherits this
+     * sandbox's filesystem + memory snapshot. This sandbox must be paused or
+     * hibernated first (call `pause()` or `hibernate()`).
+     *
+     * @param opts connection options (timeoutMs, metadata, env, etc.).
+     *
+     * @returns a new sandbox instance for the fork (different sandboxId).
+     *
+     * @example
+     * ```ts
+     * await sandbox.hibernate()
+     * const branch = await sandbox.fork()
+     * ```
+     */
+    fork<S extends Sandbox>(this: S, opts?: SandboxOpts): Promise<S>;
     /**
      *
      * Get the MCP URL for the sandbox.
