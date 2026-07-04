@@ -145,8 +145,8 @@ export class Sandbox extends SandboxApi {
     })
 
     const sandboxHeaders = {
-      'E2b-Sandbox-Id': this.sandboxId,
-      'E2b-Sandbox-Port': this.envdPort.toString(),
+      'Msb-Sandbox-Id': this.sandboxId,
+      'Msb-Sandbox-Port': this.envdPort.toString(),
     }
 
     // Use gRPC-Web transport which survives UFFD pause/resume
@@ -528,6 +528,40 @@ export class Sandbox extends SandboxApi {
    */
   async hibernate(opts?: ConnectionOpts): Promise<string | false> {
     return await SandboxApi.hibernate(this.sandboxId, { ...this.connectionConfig, ...opts })
+  }
+
+  /**
+   * Fork this sandbox into a new, independent sandbox that inherits this
+   * sandbox's filesystem + memory snapshot. This sandbox must be paused or
+   * hibernated first (call `pause()` or `hibernate()`).
+   *
+   * @param opts connection options (timeoutMs, metadata, env, etc.).
+   *
+   * @returns a new sandbox instance for the fork (different sandboxId).
+   *
+   * @example
+   * ```ts
+   * await sandbox.hibernate()
+   * const branch = await sandbox.fork()
+   * ```
+   */
+  async fork<S extends Sandbox>(this: S, opts?: SandboxOpts): Promise<S> {
+    const timeoutMs = opts?.timeoutMs ?? DEFAULT_SANDBOX_TIMEOUT_MS
+    const forked = await (this.constructor as typeof Sandbox as any).forkSandbox(
+      this.sandboxId,
+      timeoutMs,
+      { ...this.connectionConfig, ...opts }
+    )
+    const config = new ConnectionConfig({ ...this.connectionConfig, ...opts })
+    return new (this.constructor as new (o: any) => S)({
+      sandboxId: forked.sandboxId,
+      sandboxDomain: forked.sandboxDomain,
+      envdAccessToken: forked.envdAccessToken,
+      trafficAccessToken: forked.trafficAccessToken,
+      udpEndpoint: forked.udpEndpoint,
+      envdVersion: forked.envdVersion,
+      ...config,
+    })
   }
 
   /**
