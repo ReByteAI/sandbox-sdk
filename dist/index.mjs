@@ -1846,7 +1846,6 @@ var SandboxApi = class {
       cpuCount: res.data.cpuCount,
       memoryMB: res.data.memoryMB,
       sandboxDomain: res.data.domain || void 0,
-      webhookUrl: res.data.webhookUrl || void 0,
       buildId: res.data.buildID,
       coldStart: res.data.coldStart
     });
@@ -1959,8 +1958,7 @@ var SandboxApi = class {
         secure: (_d = opts == null ? void 0 : opts.secure) != null ? _d : true,
         allow_internet_access: (_e = opts == null ? void 0 : opts.allowInternetAccess) != null ? _e : true,
         network: networkBody,
-        udpIngress,
-        webhookUrl: opts == null ? void 0 : opts.webhookUrl
+        udpIngress
       },
       signal: config.getSignal(opts == null ? void 0 : opts.requestTimeoutMs)
     });
@@ -2015,8 +2013,7 @@ var SandboxApi = class {
         timeout: timeoutToSeconds(timeoutMs),
         autoPauseMode: (_b = opts == null ? void 0 : opts.autoPauseMode) != null ? _b : "pause",
         coldStart: (_c = opts == null ? void 0 : opts.coldStart) != null ? _c : false,
-        buildID: opts == null ? void 0 : opts.buildId,
-        webhookUrl: opts == null ? void 0 : opts.webhookUrl
+        buildID: opts == null ? void 0 : opts.buildId
       },
       signal: config.getSignal(opts == null ? void 0 : opts.requestTimeoutMs)
     });
@@ -2068,8 +2065,7 @@ var SandboxApi = class {
         envVars: opts == null ? void 0 : opts.envs,
         autoPauseMode: opts == null ? void 0 : opts.autoPauseMode,
         network: networkBody,
-        udpIngress,
-        webhookUrl: opts == null ? void 0 : opts.webhookUrl
+        udpIngress
       },
       signal: config.getSignal(opts == null ? void 0 : opts.requestTimeoutMs)
     });

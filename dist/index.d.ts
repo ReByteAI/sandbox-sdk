@@ -5499,20 +5499,6 @@ interface SandboxOpts extends ConnectionOpts {
      */
     sandboxId?: string;
     /**
-     * Webhook URL for lifecycle event notifications.
-     *
-     * When set, the gateway will POST JSON payloads to this URL when lifecycle
-     * events occur (started, stopped, paused, hibernated, resumed).
-     *
-     * The webhook is persisted across pause/resume cycles. On resume, you can
-     * override it by specifying a new `webhookUrl` in connect options.
-     *
-     * Delivery: fire-and-forget with 3 retries (exponential backoff: 2s, 4s, 8s).
-     *
-     * @default undefined
-     */
-    webhookUrl?: string;
-    /**
      * How to handle timeout expiration.
      * - `"pause"` (default) — full snapshot (memory + disk). Fast resume (~100-500ms).
      * - `"hibernate"` — rootfs-only (disk only). Cold boot on resume (~5-7s).
@@ -5568,13 +5554,6 @@ type SandboxConnectOpts = ConnectionOpts & {
      * @default undefined (uses latest snapshot)
      */
     buildId?: string;
-    /**
-     * Webhook URL for lifecycle event notifications.
-     * Overrides the webhook URL stored in the snapshot config (if any).
-     *
-     * @default undefined (uses webhook URL from snapshot, if set)
-     */
-    webhookUrl?: string;
 };
 /**
  * State of the sandbox.
@@ -5660,10 +5639,6 @@ interface SandboxInfo {
      * Envd version.
      */
     envdVersion: string;
-    /**
-     * Webhook URL for lifecycle event notifications, if configured.
-     */
-    webhookUrl?: string;
     /**
      * Build ID this sandbox started from (template ID for fresh creates, snapshot build ID for resumes).
      */
@@ -5764,7 +5739,6 @@ declare class SandboxApi {
         cpuCount: number;
         memoryMB: number;
         sandboxDomain: string | undefined;
-        webhookUrl: any;
         buildId: any;
         coldStart: any;
         name?: string | undefined;
