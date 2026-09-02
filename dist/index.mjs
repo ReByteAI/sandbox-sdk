@@ -15,7 +15,7 @@ import createClient from "openapi-fetch";
 import platform2 from "platform";
 
 // package.json
-var version = "0.3.1";
+var version = "0.3.2";
 
 // src/utils.ts
 import platform from "platform";

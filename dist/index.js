@@ -119,7 +119,7 @@ var import_openapi_fetch = __toESM(require("openapi-fetch"));
 var import_platform2 = __toESM(require("platform"));
 
 // package.json
-var version = "0.3.1";
+var version = "0.3.2";
 
 // src/utils.ts
 var import_platform = __toESM(require("platform"));

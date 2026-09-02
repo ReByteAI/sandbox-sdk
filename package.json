@@ -1,6 +1,6 @@
 {
   "name": "rebyte-sandbox",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "TypeScript SDK for creating and managing secure sandboxes for code execution",
   "homepage": "https://github.com/ReByteAI/sandbox-sdk",
   "license": "Apache-2.0",
