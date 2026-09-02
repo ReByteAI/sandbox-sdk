@@ -2026,8 +2026,9 @@ var SandboxApi = class {
     var _a3, _c, _d, _e, _f;
     const config = new ConnectionConfig(opts);
     const client = new ApiClient(config);
-    const _b = (_a3 = opts == null ? void 0 : opts.network) != null ? _a3 : {}, { udpIngress } = _b, networkRest = __objRest(_b, ["udpIngress"]);
-    const networkBody = Object.keys(networkRest).length > 0 ? networkRest : void 0;
+    const _b = (_a3 = opts == null ? void 0 : opts.network) != null ? _a3 : {}, { udpIngress, egress } = _b, networkRest = __objRest(_b, ["udpIngress", "egress"]);
+    const flattenedNetwork = __spreadValues(__spreadValues({}, networkRest), egress);
+    const networkBody = Object.keys(flattenedNetwork).length > 0 ? flattenedNetwork : void 0;
     const res = await client.api.POST("/sandboxes", {
       body: {
         autoPauseMode: (_c = opts == null ? void 0 : opts.autoPauseMode) != null ? _c : "pause",
@@ -2132,8 +2133,9 @@ var SandboxApi = class {
     var _a3, _c, _d;
     const config = new ConnectionConfig(opts);
     const client = new ApiClient(config);
-    const _b = (_a3 = opts == null ? void 0 : opts.network) != null ? _a3 : {}, { udpIngress } = _b, networkRest = __objRest(_b, ["udpIngress"]);
-    const networkBody = Object.keys(networkRest).length > 0 ? networkRest : void 0;
+    const _b = (_a3 = opts == null ? void 0 : opts.network) != null ? _a3 : {}, { udpIngress, egress } = _b, networkRest = __objRest(_b, ["udpIngress", "egress"]);
+    const flattenedNetwork = __spreadValues(__spreadValues({}, networkRest), egress);
+    const networkBody = Object.keys(flattenedNetwork).length > 0 ? flattenedNetwork : void 0;
     const res = await client.api.POST("/sandboxes/{sandboxID}/fork", {
       params: {
         path: {

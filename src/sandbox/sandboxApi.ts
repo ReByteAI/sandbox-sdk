@@ -847,9 +847,13 @@ export class SandboxApi {
     const config = new ConnectionConfig(opts)
     const client = new ApiClient(config)
 
-    // Extract udpIngress from network opts — gateway expects it at top level
-    const { udpIngress, ...networkRest } = opts?.network ?? {} as SandboxNetworkOpts
-    const networkBody = Object.keys(networkRest).length > 0 ? networkRest : undefined
+    // The public SDK groups outbound rules under `network.egress`, while the
+    // gateway's wire format is flat (`network.denyOut`, `network.allowOut`,
+    // `network.allowedDomains`). Keep that translation in one place so callers
+    // cannot silently create an unrestricted sandbox.
+    const { udpIngress, egress, ...networkRest } = opts?.network ?? {} as SandboxNetworkOpts
+    const flattenedNetwork = { ...networkRest, ...egress }
+    const networkBody = Object.keys(flattenedNetwork).length > 0 ? flattenedNetwork : undefined
 
     const res = await client.api.POST('/sandboxes', {
       body: {
@@ -972,8 +976,9 @@ export class SandboxApi {
     const config = new ConnectionConfig(opts)
     const client = new ApiClient(config)
 
-    const { udpIngress, ...networkRest } = opts?.network ?? {} as SandboxNetworkOpts
-    const networkBody = Object.keys(networkRest).length > 0 ? networkRest : undefined
+    const { udpIngress, egress, ...networkRest } = opts?.network ?? {} as SandboxNetworkOpts
+    const flattenedNetwork = { ...networkRest, ...egress }
+    const networkBody = Object.keys(flattenedNetwork).length > 0 ? flattenedNetwork : undefined
 
     const res = await client.api.POST('/sandboxes/{sandboxID}/fork' as any, {
       params: {
