@@ -1676,6 +1676,8 @@ export interface components {
             allowPublicTraffic?: boolean;
             /** @description List of denied CIDR blocks or IP addresses for egress traffic. Use ["0.0.0.0/0"] for whitelist mode. */
             denyOut?: string[];
+            /** @description Infrastructure-managed domain sets resolved by RVM whenever the sandbox starts or resumes. */
+            managedDomainSets?: ("package_managers")[];
             /** @description Specify host mask which will be used for all sandbox requests */
             maskRequestHost?: string;
         };

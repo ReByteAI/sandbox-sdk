@@ -1680,6 +1680,8 @@ interface components {
             allowPublicTraffic?: boolean;
             /** @description List of denied CIDR blocks or IP addresses for egress traffic. Use ["0.0.0.0/0"] for whitelist mode. */
             denyOut?: string[];
+            /** @description Infrastructure-managed domain sets resolved by RVM whenever the sandbox starts or resumes. */
+            managedDomainSets?: ("package_managers")[];
             /** @description Specify host mask which will be used for all sandbox requests */
             maskRequestHost?: string;
         };
@@ -5385,7 +5387,17 @@ type SandboxNetworkEgressOpts = {
      * @default []
      */
     allowedDomains?: string[];
+    /**
+     * Infrastructure-managed domain sets to allow. The gateway persists the set
+     * names and RVM resolves their current members whenever the sandbox starts or
+     * resumes.
+     *
+     * @default []
+     */
+    managedDomainSets?: SandboxManagedDomainSet[];
 };
+/** Domain allowlists whose membership is owned and updated by RVM. */
+type SandboxManagedDomainSet = 'package_managers';
 type SandboxNetworkOpts = {
     /**
      * Egress (outbound) network restrictions.
@@ -7523,4 +7535,4 @@ interface MintSandboxTokenOpts {
 }
 declare function mintSandboxToken(opts: MintSandboxTokenOpts): Promise<string>;
 
-export { ALL_TRAFFIC, ApiClient, AuthenticationError, BuildError, type BuildInfo, type BuildOptions, type CommandConnectOpts, CommandExitError, CommandHandle, type CommandRequestOpts, type CommandResult, type CommandStartOpts, Commands, ConnectionConfig, type ConnectionOpts, type CopyItem, type EntryInfo, ErrorCode, type ErrorCodeType, FileType, FileUploadError, Filesystem, type FilesystemEvent, FilesystemEventType, type GetBuildStatusOptions, InvalidArgumentError, LogEntry, LogEntryEnd, type LogEntryLevel, LogEntryStart, type Logger, type McpServer$1 as McpServer, type McpServerName, type MintSandboxTokenOpts, NotEnoughSpaceError, NotFoundError, type ProcessInfo, Pty, type PtyOutput, RateLimitError, ReadyCmd, Sandbox, type SandboxApiOpts, type SandboxConnectOpts, SandboxError, type SandboxInfo, type SandboxListOpts, type SandboxMetrics, type SandboxMetricsOpts, type SandboxNetworkEgressOpts, type SandboxNetworkOpts, type SandboxOpts, SandboxPaginator, type SandboxState, type Stderr, type Stdout, Template, TemplateBase, type TemplateBuilder, type TemplateClass, TemplateError, TimeoutError, type UdpEndpoint, type UdpIngressOpts, type Username, WatchHandle, type WriteInfo, type components, Sandbox as default, defaultBuildLogger, getSignature, mintSandboxToken, type paths, waitForFile, waitForPort, waitForProcess, waitForTimeout, waitForURL };
+export { ALL_TRAFFIC, ApiClient, AuthenticationError, BuildError, type BuildInfo, type BuildOptions, type CommandConnectOpts, CommandExitError, CommandHandle, type CommandRequestOpts, type CommandResult, type CommandStartOpts, Commands, ConnectionConfig, type ConnectionOpts, type CopyItem, type EntryInfo, ErrorCode, type ErrorCodeType, FileType, FileUploadError, Filesystem, type FilesystemEvent, FilesystemEventType, type GetBuildStatusOptions, InvalidArgumentError, LogEntry, LogEntryEnd, type LogEntryLevel, LogEntryStart, type Logger, type McpServer$1 as McpServer, type McpServerName, type MintSandboxTokenOpts, NotEnoughSpaceError, NotFoundError, type ProcessInfo, Pty, type PtyOutput, RateLimitError, ReadyCmd, Sandbox, type SandboxApiOpts, type SandboxConnectOpts, SandboxError, type SandboxInfo, type SandboxListOpts, type SandboxManagedDomainSet, type SandboxMetrics, type SandboxMetricsOpts, type SandboxNetworkEgressOpts, type SandboxNetworkOpts, type SandboxOpts, SandboxPaginator, type SandboxState, type Stderr, type Stdout, Template, TemplateBase, type TemplateBuilder, type TemplateClass, TemplateError, TimeoutError, type UdpEndpoint, type UdpIngressOpts, type Username, WatchHandle, type WriteInfo, type components, Sandbox as default, defaultBuildLogger, getSignature, mintSandboxToken, type paths, waitForFile, waitForPort, waitForProcess, waitForTimeout, waitForURL };

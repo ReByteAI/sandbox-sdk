@@ -191,7 +191,19 @@ export type SandboxNetworkEgressOpts = {
    * @default []
    */
   allowedDomains?: string[]
+
+  /**
+   * Infrastructure-managed domain sets to allow. The gateway persists the set
+   * names and RVM resolves their current members whenever the sandbox starts or
+   * resumes.
+   *
+   * @default []
+   */
+  managedDomainSets?: SandboxManagedDomainSet[]
 }
+
+/** Domain allowlists whose membership is owned and updated by RVM. */
+export type SandboxManagedDomainSet = 'package_managers'
 
 export type SandboxNetworkOpts = {
   /**

@@ -49,6 +49,7 @@ export type {
   SandboxPaginator,
   SandboxNetworkOpts,
   SandboxNetworkEgressOpts,
+  SandboxManagedDomainSet,
   UdpIngressOpts,
   UdpEndpoint,
 } from './sandbox/sandboxApi'
