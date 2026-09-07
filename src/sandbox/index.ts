@@ -13,6 +13,8 @@ import { Commands, Pty } from './commands'
 import { Filesystem } from './filesystem'
 import {
   SandboxOpts,
+  SandboxNetworkPolicy,
+  SandboxApiOpts,
   SandboxConnectOpts,
   SandboxMetricsOpts,
   SandboxApi,
@@ -701,6 +703,16 @@ export class Sandbox extends SandboxApi {
    *
    * @returns information about the sandbox
    */
+  /** Read this VM's policy without changing its lifecycle. */
+  async getNetworkPolicy(opts?: SandboxApiOpts): Promise<SandboxNetworkPolicy> {
+    return SandboxApi.getNetworkPolicy(this.sandboxId, { ...this.connectionConfig, ...opts })
+  }
+
+  /** Persist and apply this VM's policy in RVM. */
+  async setNetworkPolicy(policy: SandboxNetworkPolicy, opts?: SandboxApiOpts): Promise<SandboxNetworkPolicy> {
+    return SandboxApi.setNetworkPolicy(this.sandboxId, policy, { ...this.connectionConfig, ...opts })
+  }
+
   async getInfo(opts?: Pick<SandboxOpts, 'requestTimeoutMs'>) {
     return await SandboxApi.getInfo(this.sandboxId, {
       ...this.connectionConfig,

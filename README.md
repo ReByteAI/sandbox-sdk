@@ -40,6 +40,36 @@ vm-lifecycle/      Lifecycle pattern:
 
 Pin to a commit SHA or tag for stability: `…#v0.3.2` or `…#a1b2c3d`.
 
+## Network policy for an existing VM
+
+RVM owns each VM's policy. An application can copy its organization default
+into `Sandbox.create({ network: ... })` once; subsequent reads and writes use
+the VM API directly:
+
+```ts
+const policy = await Sandbox.getNetworkPolicy(sandboxId, connectionOptions)
+await Sandbox.setNetworkPolicy(sandboxId, {
+  egress: {
+    denyOut: ['0.0.0.0/0'],
+    allowedDomains: ['open.feishu.cn'],
+    managedDomainSets: ['package_managers'],
+  },
+  allowPublicTraffic: false,
+}, connectionOptions)
+```
+
+Instances also expose `sandbox.getNetworkPolicy()` and
+`sandbox.setNetworkPolicy(policy)`. Reads and writes do not start a paused VM;
+resume uses the stored policy. A successful write to a running VM applies the
+policy before returning, without rebooting. Existing connections may need to
+reconnect. Writes require the team's API key; a sandbox-delegated token cannot
+change isolation settings. Failed reads/writes throw; the SDK does not cache
+policies or substitute an application default.
+
+`egress: {}` permits internet egress subject to RVM's internal-network rules.
+Domain allowlists require `denyOut: ['0.0.0.0/0']`. RVM's internal service
+exceptions are enforced separately and are not added to the stored user policy.
+
 ## vm-lifecycle imports
 
 Classic path imports — work regardless of `moduleResolution`:

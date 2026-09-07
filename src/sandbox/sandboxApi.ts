@@ -92,7 +92,7 @@ import {
   DEFAULT_SANDBOX_TIMEOUT_MS,
 } from '../connectionConfig'
 import { compareVersions } from 'compare-versions'
-import { NotFoundError, TemplateError } from '../errors'
+import { NotFoundError, TemplateError, SandboxError } from '../errors'
 import { timeoutToSeconds } from '../utils'
 import type { McpServer as BaseMcpServer } from './mcp'
 import { mintSandboxToken } from './sandboxToken'
@@ -550,7 +550,49 @@ export interface SandboxMetrics {
   diskTotal: number
 }
 
+/** RVM-owned policy for an existing VM. Organization defaults are copied only at creation. */
+export interface SandboxNetworkPolicy {
+  egress: SandboxNetworkEgressOpts
+  allowPublicTraffic: boolean
+}
+
 export class SandboxApi {
+  /** Read the authoritative policy without starting a paused VM. */
+  static async getNetworkPolicy(
+    sandboxId: string,
+    opts?: SandboxApiOpts
+  ): Promise<SandboxNetworkPolicy> {
+    const config = new ConnectionConfig(opts)
+    const client = new ApiClient(config)
+    const res = await client.api.GET('/sandboxes/{sandboxID}/network-policy', {
+      params: { path: { sandboxID: sandboxId } },
+      signal: config.getSignal(opts?.requestTimeoutMs),
+    })
+    const err = handleApiError(res)
+    if (err) throw err
+    if (!res.data) throw new SandboxError('RVM returned no network policy')
+    return res.data
+  }
+
+  /** Replace and apply a policy. Existing network connections may reconnect; the VM is not rebooted. */
+  static async setNetworkPolicy(
+    sandboxId: string,
+    policy: SandboxNetworkPolicy,
+    opts?: SandboxApiOpts
+  ): Promise<SandboxNetworkPolicy> {
+    const config = new ConnectionConfig(opts)
+    const client = new ApiClient(config)
+    const res = await client.api.PUT('/sandboxes/{sandboxID}/network-policy', {
+      params: { path: { sandboxID: sandboxId } },
+      body: policy,
+      signal: config.getSignal(opts?.requestTimeoutMs),
+    })
+    const err = handleApiError(res)
+    if (err) throw err
+    if (!res.data) throw new SandboxError('RVM returned no network policy')
+    return res.data
+  }
+
   protected constructor() {}
 
   /**

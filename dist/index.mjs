@@ -1691,6 +1691,33 @@ async function deriveEnvdAccessToken(config, sandboxId, fallback) {
   });
 }
 var SandboxApi = class {
+  /** Read the authoritative policy without starting a paused VM. */
+  static async getNetworkPolicy(sandboxId, opts) {
+    const config = new ConnectionConfig(opts);
+    const client = new ApiClient(config);
+    const res = await client.api.GET("/sandboxes/{sandboxID}/network-policy", {
+      params: { path: { sandboxID: sandboxId } },
+      signal: config.getSignal(opts == null ? void 0 : opts.requestTimeoutMs)
+    });
+    const err = handleApiError(res);
+    if (err) throw err;
+    if (!res.data) throw new SandboxError("RVM returned no network policy");
+    return res.data;
+  }
+  /** Replace and apply a policy. Existing network connections may reconnect; the VM is not rebooted. */
+  static async setNetworkPolicy(sandboxId, policy, opts) {
+    const config = new ConnectionConfig(opts);
+    const client = new ApiClient(config);
+    const res = await client.api.PUT("/sandboxes/{sandboxID}/network-policy", {
+      params: { path: { sandboxID: sandboxId } },
+      body: policy,
+      signal: config.getSignal(opts == null ? void 0 : opts.requestTimeoutMs)
+    });
+    const err = handleApiError(res);
+    if (err) throw err;
+    if (!res.data) throw new SandboxError("RVM returned no network policy");
+    return res.data;
+  }
   constructor() {
   }
   /**
@@ -2630,6 +2657,14 @@ var Sandbox = class extends SandboxApi {
    *
    * @returns information about the sandbox
    */
+  /** Read this VM's policy without changing its lifecycle. */
+  async getNetworkPolicy(opts) {
+    return SandboxApi.getNetworkPolicy(this.sandboxId, __spreadValues(__spreadValues({}, this.connectionConfig), opts));
+  }
+  /** Persist and apply this VM's policy in RVM. */
+  async setNetworkPolicy(policy, opts) {
+    return SandboxApi.setNetworkPolicy(this.sandboxId, policy, __spreadValues(__spreadValues({}, this.connectionConfig), opts));
+  }
   async getInfo(opts) {
     return await SandboxApi.getInfo(this.sandboxId, __spreadValues(__spreadValues({}, this.connectionConfig), opts));
   }

@@ -1,10 +1,13 @@
 import createClient, { FetchResponse } from 'openapi-fetch'
 
-import type { components, paths } from './schema.gen'
+import type { components, paths as GeneratedPaths } from './schema.gen'
+import type { RvmNetworkPolicyPaths } from './network-policy-schema'
 import { defaultHeaders } from './metadata'
 import { ConnectionConfig } from '../connectionConfig'
 import { AuthenticationError, RateLimitError, SandboxError } from '../errors'
 import { createApiLogger } from '../logs'
+
+type paths = GeneratedPaths & RvmNetworkPolicyPaths
 
 export function handleApiError(
   response: FetchResponse<any, any, any>,

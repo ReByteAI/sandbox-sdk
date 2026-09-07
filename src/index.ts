@@ -48,6 +48,7 @@ export type {
   SandboxListOpts,
   SandboxPaginator,
   SandboxNetworkOpts,
+  SandboxNetworkPolicy,
   SandboxNetworkEgressOpts,
   SandboxManagedDomainSet,
   UdpIngressOpts,
