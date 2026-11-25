@@ -271,7 +271,6 @@ describe.skipIf(!isDirectPortalTest)('Direct Portal Test', () => {
 
       expect(pid).toBeGreaterThan(0)
 
-      // Send a command to the PTY
       console.log('Sending command: echo "hello from pty"')
       await processClient.sendInput({
         process: { selector: { case: 'pid', value: pid! } },

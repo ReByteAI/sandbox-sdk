@@ -291,7 +291,6 @@ describe('FilesystemService', () => {
       const available = await isPortalAvailable()
       if (!available) return
 
-      // Create watcher
       const createResult = await filesystemClient.createWatcher({
         path: TEST_DIR,
         recursive: false,
@@ -306,14 +305,12 @@ describe('FilesystemService', () => {
       // Small delay for event to register
       await new Promise((r) => setTimeout(r, 100))
 
-      // Get events
       const eventsResult = await filesystemClient.getWatcherEvents({
         watcherId,
       })
 
       expect(eventsResult.events.length).toBeGreaterThanOrEqual(0)
 
-      // Remove watcher
       await filesystemClient.removeWatcher({ watcherId })
     })
   })

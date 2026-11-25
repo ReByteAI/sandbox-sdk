@@ -45,7 +45,6 @@ describe.skipIf(!isDirectTest)('SDK gRPC-Web → Portal Test', () => {
     sandbox = createLocalSandbox()
   })
 
-  // ==================== COMMANDS TESTS ====================
 
   describe('Commands API (via SDK)', () => {
     test('commands.run - simple echo', async () => {

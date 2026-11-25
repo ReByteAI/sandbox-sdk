@@ -180,7 +180,6 @@ describe('ProcessService', () => {
       const available = await isPortalAvailable()
       if (!available) return
 
-      // Start a cat process
       const stream = processClient.start({
         process: { cmd: 'cat' },
         tag: 'input-test',
@@ -190,7 +189,6 @@ describe('ProcessService', () => {
       const startEvent = await iterator.next()
       const pid = startEvent.value.event.event.value.pid
 
-      // Send input
       await processClient.sendInput({
         process: { selector: { case: 'pid', value: pid } },
         input: { input: { case: 'stdin', value: new TextEncoder().encode('hello\n') } },

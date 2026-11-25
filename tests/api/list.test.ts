@@ -62,7 +62,6 @@ sandboxTest.skipIf(isDebug)(
 sandboxTest.skipIf(isDebug)(
   'list paused sandboxes',
   async ({ sandboxTestId }) => {
-    // Create and pause a sandbox
     const extraSbx = await Sandbox.create({ metadata: { sandboxTestId } })
     await extraSbx.pause()
 
@@ -166,7 +165,6 @@ sandboxTest.skipIf(isDebug)(
 sandboxTest.skipIf(isDebug)(
   'paginate running and paused sandboxes',
   async ({ sandbox, sandboxTestId }) => {
-    // Create extra sandbox
     const extraSbx = await Sandbox.create({ metadata: { sandboxTestId } })
     const extraSbxId = extraSbx.sandboxId.split('-')[0]
 
@@ -283,7 +281,6 @@ sandboxTest.skipIf(isDebug)(
 sandboxTest.skipIf(isDebug)(
   'list paused sandboxes',
   async ({ sandboxTestId }) => {
-    // Create and pause a sandbox
     const extraSbx = await Sandbox.create({ metadata: { sandboxTestId } })
     await Sandbox.pause(extraSbx.sandboxId)
 
@@ -386,7 +383,6 @@ sandboxTest.skipIf(isDebug)(
 sandboxTest.skipIf(isDebug)(
   'paginate running and paused sandboxes',
   async ({ sandbox, sandboxTestId }) => {
-    // Create extra sandbox
     const extraSbx = await Sandbox.create({ metadata: { sandboxTestId } })
     const extraSbxId = extraSbx.sandboxId.split('-')[0]
 

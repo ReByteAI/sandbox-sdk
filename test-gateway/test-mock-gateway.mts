@@ -233,7 +233,6 @@ async function testRebyteSandboxSdkCreate() {
 
   log(`Created sandbox: ${sandbox.sandboxId}`)
 
-  // Get sandbox info
   const info = await sandbox.getInfo()
   log(`Sandbox info: templateId=${info.templateId}, state=${info.state}`)
 

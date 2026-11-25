@@ -37,6 +37,7 @@
     }
   },
   "scripts": {
+    "lint:comments": "uv run --no-project --python 3.13 --with-requirements scripts/comment-lint-requirements.txt python scripts/check-comments.py",
     "prepublishOnly": "pnpm build",
     "build": "tsc --noEmit && tsup",
     "dev": "tsup --watch",

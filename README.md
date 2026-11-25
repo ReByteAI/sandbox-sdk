@@ -97,3 +97,16 @@ directly.
 The SDK does not bake in a hosted API domain. Configure the endpoint by setting
 `SANDBOX_DOMAIN` or `SANDBOX_API_URL`, or pass `domain` / `apiUrl` when creating
 or connecting to a sandbox.
+
+## Source comments
+
+- Remove prose that restates the code. Put reasons that future changes depend on in `docs/adr/`. Include source paths and symbol names so they are searchable with `rg`.
+- Preserve license notices, compiler and tool directives, and documentation consumed by supported tooling or required by this repository.
+- Use `keep: <reason>` only when a security or correctness invariant needs an immediate warning beside the code. A reviewer adds `comment-keep-approved` to the pull request after reviewing the warning. Checked source can contain at most 50 `keep:` comments.
+- The check compares source with the Git base and rejects new ordinary comments. Existing comments can be removed independently.
+
+Keep JSDoc in SDK source for generated API reference pages.
+
+Run `pnpm lint:comments` with `uv` before committing. The same check runs on pull requests.
+
+[Architecture decision records](docs/adr/README.md)

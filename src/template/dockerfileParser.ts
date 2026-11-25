@@ -55,7 +55,6 @@ export function parseDockerfile(
       fs.existsSync(dockerfileContentOrPath) &&
       fs.statSync(dockerfileContentOrPath).isFile()
     ) {
-      // Read the file content
       dockerfileContent = fs.readFileSync(dockerfileContentOrPath, 'utf-8')
     } else {
       // Treat as content directly
