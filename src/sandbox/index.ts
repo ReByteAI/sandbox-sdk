@@ -328,7 +328,7 @@ export class Sandbox extends SandboxApi {
    *
    * @param sandboxId sandbox ID.
    * @param opts connection options. `coldStart` forces cold boot even for full snapshots.
-   *   `autoPauseMode` sets auto-pause mode for this session (must be re-specified on each connect).
+   *   Omit `timeoutMs` to preserve a kill deadline across reconnects and resumes.
    *
    * @returns A running sandbox instance.
    *
@@ -384,8 +384,13 @@ export class Sandbox extends SandboxApi {
    * const sameSandbox = await sandbox.connect()
    * ```
    */
-  async connect(opts?: SandboxOpts): Promise<this> {
-    const result = await SandboxApi.connectSandbox(this.sandboxId, { ...this.connectionConfig, ...opts })
+  async connect(
+    opts?: Omit<SandboxOpts, 'onTimeout'> & SandboxConnectOpts
+  ): Promise<this> {
+    const result = await SandboxApi.connectSandbox(this.sandboxId, {
+      ...this.connectionConfig,
+      ...opts,
+    })
     this.udpEndpoint = result.udpEndpoint
 
     return this
@@ -453,7 +458,7 @@ export class Sandbox extends SandboxApi {
 
   /**
    * Set the timeout of the sandbox.
-   * After the timeout expires the sandbox will be automatically killed.
+   * The timeout action selected at creation stays in effect.
    *
    * This method can extend or reduce the sandbox timeout set when creating the sandbox or from the last call to `.setTimeout`.
    * Maximum time a sandbox can be kept alive is 24 hours (86_400_000 milliseconds) for Pro users and 1 hour (3_600_000 milliseconds) for Hobby users.
@@ -547,7 +552,10 @@ export class Sandbox extends SandboxApi {
    * const branch = await sandbox.fork()
    * ```
    */
-  async fork<S extends Sandbox>(this: S, opts?: SandboxOpts): Promise<S> {
+  async fork<S extends Sandbox>(
+    this: S,
+    opts?: Omit<SandboxOpts, 'onTimeout'>
+  ): Promise<S> {
     const timeoutMs = opts?.timeoutMs ?? DEFAULT_SANDBOX_TIMEOUT_MS
     const forked = await (this.constructor as typeof Sandbox as any).forkSandbox(
       this.sandboxId,

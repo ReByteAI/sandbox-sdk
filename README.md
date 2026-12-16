@@ -40,6 +40,30 @@ vm-lifecycle/      Lifecycle pattern:
 
 Pin to a commit SHA or tag for stability: `…#v0.3.2` or `…#a1b2c3d`.
 
+## Delete a sandbox at timeout
+
+By default a timeout pauses the sandbox and saves its memory and disk.
+For a short-lived job, choose `onTimeout: 'kill'` when you create it.
+
+```ts
+import { Sandbox } from 'rebyte-sandbox'
+
+const box = await Sandbox.create(template, {
+  timeoutMs: 600_000,
+  onTimeout: 'kill',
+})
+const sameBox = await Sandbox.connect(box.sandboxId)
+```
+
+The gateway deletes the sandbox at its deadline even if the client exits.
+No snapshot is taken at expiration. Reconnecting without `timeoutMs`, using
+the proxy, or pausing and resuming the sandbox keeps the original deadline.
+Pass `timeoutMs` to extend it or use `box.setTimeout(ms)` to shorten it.
+Call `box.kill()` to clean up earlier. Use a fresh ID for each new job.
+
+Upgrade the RVM API and proxy gateways before relying on this option.
+Older gateways can ignore it and pause the sandbox.
+
 ## Network policy for an existing VM
 
 RVM owns each VM's policy. An application can copy its organization default

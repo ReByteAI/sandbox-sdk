@@ -29,9 +29,9 @@
  * ### `create(template, opts)`
  * Creates a new sandbox VM from a template. The VM boots and becomes `running`.
  * - Returns a connected `Sandbox` instance ready for commands/files.
- * - `opts.timeoutMs` — how long before the sandbox is auto-killed (default: 5 min).
- * - `opts.autoPauseMode` — if set to "pause" or "hibernate", sandbox auto-pauses on timeout
- *   instead of being killed. "pause" saves full memory state, "hibernate" saves rootfs only.
+ * - `opts.timeoutMs` sets the lifetime in milliseconds (default 5 minutes).
+ * - `opts.onTimeout` defaults to a full pause. Choose `"kill"` for a disposable
+ *   sandbox that cannot be resumed after expiration.
  *
  * ### `kill()`
  * Immediately terminates the VM. State transitions to `dead`.
@@ -48,9 +48,8 @@
  * - Use when you need to preserve the exact execution state (running servers, open
  *   connections, in-memory caches).
  * - Returns `false` if already paused (409 Conflict).
- * - **Auto-pause**: When `autoPauseMode: "pause"` is set on create/connect, the gateway
- *   automatically performs a full pause when the timeout expires (instead of killing).
- *   Use `"hibernate"` for rootfs-only auto-pause.
+ * - **Auto-pause** saves memory and disk by default. Use `hibernate()` explicitly
+ *   to save only the disk.
  *
  * ### `hibernate()` — Rootfs-Only Pause (Disk Only)
  * Saves **only the disk state** (rootfs diff) to GCS. No memory or VM-state snapshot.
@@ -71,9 +70,8 @@
  *   processes restart fresh.
  * - `opts.coldStart` — force cold boot even for full snapshots (fallback if snapshot
  *   resume fails).
- * - `opts.autoPauseMode` — set auto-pause mode for this session (not persisted across
- *   pause/resume cycles; must be specified on each connect).
- * - `opts.timeoutMs` — set/extend the sandbox timeout.
+ * - `opts.timeoutMs` can extend the deadline. Omit it to keep the original
+ *   deadline of a sandbox created with `onTimeout: "kill"`.
  *
  * ## Quick Reference
  *
@@ -82,7 +80,7 @@
  * | `pause()`   | Yes           | Yes         | ~100-500ms   | Snapshot restore|
  * | `hibernate()`| No           | Yes         | ~5-7s        | Cold boot       |
  * | `kill()`        | No            | No          | N/A          | Cannot resume   |
- * | Auto-pause      | Depends on mode| Yes        | Depends      | Mode-dependent  |
+ * | Auto-pause      | Yes           | Yes         | ~100-500ms   | Snapshot restore|
  */
 
 import { ApiClient, components, handleApiError } from '../api'
@@ -339,12 +337,15 @@ export interface SandboxOpts extends ConnectionOpts {
   sandboxId?: string
 
   /**
-   * How to handle timeout expiration.
-   * - `"pause"` (default) — full snapshot (memory + disk). Fast resume (~100-500ms).
-   * - `"hibernate"` — rootfs-only (disk only). Cold boot on resume (~5-7s).
+   * Action at the sandbox deadline. A full pause saves memory and disk.
+   * `"kill"` deletes the sandbox without saving a snapshot. The gateway keeps
+   * this choice across connections and resumes.
    *
    * @default "pause"
    */
+  onTimeout?: 'pause' | 'kill'
+
+  /** Legacy option. Use `onTimeout` for deletion or `hibernate()` for a disk-only pause. */
   autoPauseMode?: 'pause' | 'hibernate'
 }
 
@@ -358,22 +359,13 @@ export interface SandboxOpts extends ConnectionOpts {
  */
 export type SandboxConnectOpts = ConnectionOpts & {
   /**
-   * Timeout for the sandbox in **milliseconds**.
-   * For running sandboxes, the timeout will update only if the new timeout is longer than the existing one.
-   * Maximum time a sandbox can be kept alive is 24 hours (86_400_000 milliseconds) for Pro users and 1 hour (3_600_000 milliseconds) for Hobby users.
-   *
-   * @default 300_000 // 5 minutes
+   * Timeout in **milliseconds**. Connecting can extend a running sandbox's
+   * deadline. Omitting this option keeps a kill deadline unchanged and
+   * requests the usual five-minute idle window for other sandboxes.
    */
   timeoutMs?: number
 
-  /**
-   * How to handle timeout expiration. If set, sandbox is auto-paused on timeout instead of killed.
-   * - `"pause"` — full snapshot (memory + disk). Fast resume (~100-500ms).
-   * - `"hibernate"` — rootfs-only (disk only). Cold boot on resume (~5-7s).
-   *
-   * If not set, sandbox is killed on timeout (default behavior).
-   * Must be re-specified on each connect — it is NOT persisted across pause/resume cycles.
-   */
+  /** Legacy option. Connecting preserves the timeout action selected at creation. */
   autoPauseMode?: 'pause' | 'hibernate'
 
   /**
@@ -700,7 +692,7 @@ export class SandboxApi {
 
   /**
    * Set the timeout of the specified sandbox.
-   * After the timeout expires the sandbox will be automatically killed.
+   * The timeout action selected at creation stays in effect.
    *
    * This method can extend or reduce the sandbox timeout set when creating the sandbox or from the last call to {@link Sandbox.setTimeout}.
    *
@@ -792,8 +784,7 @@ export class SandboxApi {
    * On resume (via `connect()`), the VM restores exactly where it left off (~100-500ms).
    * Running processes, open sockets, and memory contents are all preserved.
    *
-   * This is also the operation performed automatically by auto-pause when the sandbox
-   * timeout expires (if `autoPauseMode` was set on create/connect).
+   * This is the default action when the sandbox timeout expires.
    *
    * See module-level documentation for the full lifecycle state machine.
    *
@@ -911,7 +902,9 @@ export class SandboxApi {
 
     const res = await client.api.POST('/sandboxes', {
       body: {
-        autoPauseMode: opts?.autoPauseMode ?? 'pause',
+        onTimeout: opts?.onTimeout,
+        autoPauseMode:
+          opts?.onTimeout === 'kill' ? undefined : opts?.autoPauseMode ?? 'pause',
         templateID: template,
         sandboxID: opts?.sandboxId,
         metadata: opts?.metadata,
@@ -957,14 +950,14 @@ export class SandboxApi {
    * Connect to an existing sandbox. Automatically resumes paused sandboxes.
    *
    * Resume behavior depends on what the snapshot contains:
-   * - **Full snapshot** (pause / auto-pause with mode "pause"): instant restore (~100-500ms).
-   * - **Hibernated** (hibernate / auto-pause with mode "hibernate"): cold boot (~5-7s).
+   * - **Full snapshot** (pause or automatic pause): instant restore (~100-500ms).
+   * - **Hibernated** (explicit hibernate): cold boot (~5-7s).
    *
    * The orchestrator checks GCS for memfile. If present → snapshot restore. If not → cold boot.
    *
    * @param sandboxId sandbox ID.
    * @param opts connection options. `coldStart` forces cold boot even for full snapshots.
-   *   `autoPauseMode` sets auto-pause mode for this session (must be specified on each connect).
+   *   Omit `timeoutMs` to preserve a kill deadline.
    */
   protected static async connectSandbox(
     sandboxId: string,
@@ -983,6 +976,7 @@ export class SandboxApi {
       },
       body: {
         timeout: timeoutToSeconds(timeoutMs),
+        timeoutIsDefault: opts?.timeoutMs == null,
         autoPauseMode: opts?.autoPauseMode ?? 'pause',
         coldStart: opts?.coldStart ?? false,
         buildID: opts?.buildId,
