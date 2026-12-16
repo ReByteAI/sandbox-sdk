@@ -38,7 +38,7 @@ vm-lifecycle/      Lifecycle pattern:
 }
 ```
 
-Pin to a commit SHA or tag for stability: `…#v0.3.2` or `…#a1b2c3d`.
+Pin to a commit SHA or tag for stability: `…#v0.4.0` or `…#a1b2c3d`.
 
 ## Delete a sandbox at timeout
 
