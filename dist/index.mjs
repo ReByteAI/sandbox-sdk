@@ -15,7 +15,7 @@ import createClient from "openapi-fetch";
 import platform2 from "platform";
 
 // package.json
-var version = "0.3.2";
+var version = "0.4.0";
 
 // src/utils.ts
 import platform from "platform";
@@ -1805,7 +1805,7 @@ var SandboxApi = class {
   }
   /**
    * Set the timeout of the specified sandbox.
-   * After the timeout expires the sandbox will be automatically killed.
+   * The timeout action selected at creation stays in effect.
    *
    * This method can extend or reduce the sandbox timeout set when creating the sandbox or from the last call to {@link Sandbox.setTimeout}.
    *
@@ -1885,8 +1885,7 @@ var SandboxApi = class {
    * On resume (via `connect()`), the VM restores exactly where it left off (~100-500ms).
    * Running processes, open sockets, and memory contents are all preserved.
    *
-   * This is also the operation performed automatically by auto-pause when the sandbox
-   * timeout expires (if `autoPauseMode` was set on create/connect).
+   * This is the default action when the sandbox timeout expires.
    *
    * See module-level documentation for the full lifecycle state machine.
    *
@@ -1976,7 +1975,8 @@ var SandboxApi = class {
     const networkBody = Object.keys(flattenedNetwork).length > 0 ? flattenedNetwork : void 0;
     const res = await client.api.POST("/sandboxes", {
       body: {
-        autoPauseMode: (_c = opts == null ? void 0 : opts.autoPauseMode) != null ? _c : "pause",
+        onTimeout: opts == null ? void 0 : opts.onTimeout,
+        autoPauseMode: (opts == null ? void 0 : opts.onTimeout) === "kill" ? void 0 : (_c = opts == null ? void 0 : opts.autoPauseMode) != null ? _c : "pause",
         templateID: template,
         sandboxID: opts == null ? void 0 : opts.sandboxId,
         metadata: opts == null ? void 0 : opts.metadata,
@@ -2017,14 +2017,14 @@ var SandboxApi = class {
    * Connect to an existing sandbox. Automatically resumes paused sandboxes.
    *
    * Resume behavior depends on what the snapshot contains:
-   * - **Full snapshot** (pause / auto-pause with mode "pause"): instant restore (~100-500ms).
-   * - **Hibernated** (hibernate / auto-pause with mode "hibernate"): cold boot (~5-7s).
+   * - **Full snapshot** (pause or automatic pause): instant restore (~100-500ms).
+   * - **Hibernated** (explicit hibernate): cold boot (~5-7s).
    *
    * The orchestrator checks GCS for memfile. If present → snapshot restore. If not → cold boot.
    *
    * @param sandboxId sandbox ID.
    * @param opts connection options. `coldStart` forces cold boot even for full snapshots.
-   *   `autoPauseMode` sets auto-pause mode for this session (must be specified on each connect).
+   *   Omit `timeoutMs` to preserve a kill deadline.
    */
   static async connectSandbox(sandboxId, opts) {
     var _a3, _b, _c, _d, _e;
@@ -2039,6 +2039,7 @@ var SandboxApi = class {
       },
       body: {
         timeout: timeoutToSeconds(timeoutMs),
+        timeoutIsDefault: (opts == null ? void 0 : opts.timeoutMs) == null,
         autoPauseMode: (_b = opts == null ? void 0 : opts.autoPauseMode) != null ? _b : "pause",
         coldStart: (_c = opts == null ? void 0 : opts.coldStart) != null ? _c : false,
         buildID: opts == null ? void 0 : opts.buildId
@@ -2341,7 +2342,7 @@ var Sandbox = class extends SandboxApi {
    *
    * @param sandboxId sandbox ID.
    * @param opts connection options. `coldStart` forces cold boot even for full snapshots.
-   *   `autoPauseMode` sets auto-pause mode for this session (must be re-specified on each connect).
+   *   Omit `timeoutMs` to preserve a kill deadline across reconnects and resumes.
    *
    * @returns A running sandbox instance.
    *
@@ -2449,7 +2450,7 @@ var Sandbox = class extends SandboxApi {
   }
   /**
    * Set the timeout of the sandbox.
-   * After the timeout expires the sandbox will be automatically killed.
+   * The timeout action selected at creation stays in effect.
    *
    * This method can extend or reduce the sandbox timeout set when creating the sandbox or from the last call to `.setTimeout`.
    * Maximum time a sandbox can be kept alive is 24 hours (86_400_000 milliseconds) for Pro users and 1 hour (3_600_000 milliseconds) for Hobby users.

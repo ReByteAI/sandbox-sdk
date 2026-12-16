@@ -1188,6 +1188,8 @@ export interface components {
             step?: string;
         };
         ConnectSandbox: {
+            /** @description True when the SDK supplied its default idle window. */
+            timeoutIsDefault?: boolean;
             /**
              * Format: int32
              * @description Timeout in seconds from the current time after which the sandbox should expire
@@ -1371,10 +1373,12 @@ export interface components {
             name: string;
         };
         NewSandbox: {
+            /** @description Defaults to a full pause. Kill deletes the sandbox at its deadline. */
+            onTimeout?: "pause" | "kill";
             /** @description Allow sandbox to access the internet. When set to false, it behaves the same as specifying denyOut to 0.0.0.0/0 in the network config. */
             allow_internet_access?: boolean;
             /**
-             * @description How to handle timeout. "pause" = full snapshot, "hibernate" = rootfs-only.
+             * @description Legacy pause mode. Use onTimeout to select deletion.
              * @enum {string}
              */
             autoPauseMode?: "pause" | "hibernate";
